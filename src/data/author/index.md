@@ -32,7 +32,7 @@ Here's a brief timeline of my life events. If you're interested to know more abo
 
 ## 2025
 
-- 💼 Joined [Meta](https://www.crunchbase.com/organization/facebook), the company behind Facebook, Instagram and WhatsApp
+- 💼 Joined [Meta](https://www.crunchbase.com/organization/facebook), a leading social media company
 
 ## 2024
 
