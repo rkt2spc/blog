@@ -47,7 +47,7 @@ Here's a brief timeline of my life events. If you're interested to know more abo
 
 ## 2022
 
-- 💼 Joined [Motional](https://www.crunchbase.com/organization/hyundai-aptiv-autonomous-driving-joint-venture), a leading self-driving car company
+- 💼 Joined [Motional](https://www.crunchbase.com/organization/hyundai-aptiv-autonomous-driving-joint-venture), building self-driving cars
 - 💍 Got married
 - 📚 Learned [Scala](https://www.scala-lang.org), [Spark](https://spark.apache.org)
 
