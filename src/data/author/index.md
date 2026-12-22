@@ -37,7 +37,7 @@ Here's a brief timeline of my life events. If you're interested to know more abo
 ## 2024
 
 - 💼 Joined [TikTok](https://www.crunchbase.com/organization/tiktok), a leading platform for short video content
-- 👼 Welcomed another daughter
+- 👼 Became a father of 2
 
 ## 2023
 
