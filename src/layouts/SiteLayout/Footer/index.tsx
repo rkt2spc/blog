@@ -40,7 +40,8 @@ export default function Footer() {
           </Link>
         </div>
         <div className="col-span-1 justify-self-center sm:justify-self-end space-x-1.5 text-gray-500 dark:text-gray-400">
-          Copyright © 2023 <span className="text-black dark:text-white">{author}</span>
+          Copyright © {new Date().getFullYear()}{' '}
+          <span className="text-black dark:text-white">{author}</span>
         </div>
       </Container>
     </footer>
