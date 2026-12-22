@@ -30,9 +30,14 @@ In my spare time, I hang out on [StackOverflow](https://stackoverflow.com/users/
 
 Here's a brief timeline of my life events. If you're interested to know more about me professionally, contact me on [LinkedIn](https://www.linkedin.com/in/mntuan/) or drop me an email.
 
+## 2025
+
+- 💼 Joined [Meta](https://www.crunchbase.com/organization/facebook), the company behind Facebook, Instagram and WhatsApp
+
 ## 2024
 
 - 💼 Joined [TikTok](https://www.crunchbase.com/organization/tiktok), a leading platform for short video content
+- 👼 Welcomed another daughter
 
 ## 2023
 
