@@ -64,7 +64,7 @@ Here's a brief timeline of my life events. If you're interested to know more abo
 
 ## 2019
 
-- 🎉 Got promoted to Senior Software Engineer at Grab
+- 🎉 Got promoted to Senior Software Engineer
 - 🛫 Moved to Singapore
 - 📚 Learned [Python](https://www.python.org), [React](https://react.dev)
 
