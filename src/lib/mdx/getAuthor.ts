@@ -20,6 +20,7 @@ import { Author } from '@/types'
 
 import { CACHE_KEY_AUTHOR } from './constants'
 import { cache } from './caches'
+import { createBundleDirectory, publishBundledImages } from './bundleDirectory'
 import { DIRECTORY_ROOT, DIRECTORY_DATA, DIRECTORY_PUBLIC_STATIC } from './constants'
 
 export default async function getPostBySlug(): Promise<Author> {
@@ -47,6 +48,7 @@ export default async function getPostBySlug(): Promise<Author> {
   }
 
   const cwd = mdxSourcePath ? path.dirname(mdxSourcePath) : DIRECTORY_DATA
+  const bundleDirectory = createBundleDirectory()
 
   const { code, frontmatter } = await bundleMDX({
     cwd: cwd,
@@ -70,7 +72,7 @@ export default async function getPostBySlug(): Promise<Author> {
       return options
     },
     esbuildOptions: (options) => {
-      options.outdir = path.join(DIRECTORY_PUBLIC_STATIC, authorModule)
+      options.outdir = bundleDirectory
       options.loader = {
         ...options.loader,
         '.svg': 'dataurl',
@@ -89,6 +91,8 @@ export default async function getPostBySlug(): Promise<Author> {
       return options
     },
   })
+
+  publishBundledImages(bundleDirectory, path.join(DIRECTORY_PUBLIC_STATIC, authorModule))
 
   const { name, avatar, occupation, company, socials } = frontmatter
 
