@@ -13,5 +13,5 @@ export default defineConfig([
     files: ['*.config.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'public/**', 'next-env.d.ts']),
+  globalIgnores(['.next/**', '.cloudflare/**', 'out/**', 'build/**', 'public/**', 'next-env.d.ts']),
 ])

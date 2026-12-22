@@ -36,6 +36,7 @@ function Twemoji({ emoji, className = '' }: EmojiProps) {
         src={`${srcBase}/${HEXCodePoint}.${ext}`}
         onError={() => setFailedEmoji(emoji)}
         fill
+        unoptimized
         draggable={false}
       />
     </span>

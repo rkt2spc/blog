@@ -26,6 +26,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
 
+## Deploying to Cloudflare
+
+On Cloudflare the blog is a folder of static files, with no server code.
+
+- `npm run build:cloudflare` writes the site to `out/`. Images and SVGs are in Git LFS, so run `git lfs pull` first.
+- `cloudflare.config.ts` describes the Worker that serves the files, and `public/_headers` sets the response headers.
+- `npm run deploy` builds the site and deploys it from your computer. Sign in once with `npx cf auth login`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

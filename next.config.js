@@ -70,9 +70,10 @@ const nextConfig = {
   },
 }
 
+// Cloudflare serves a static export. It resizes images itself, and reads headers from public/_headers.
 if (process.env.NEXT_STATIC_EXPORT) {
   nextConfig.output = 'export'
-  nextConfig.images = { unoptimized: true }
+  nextConfig.images = { loader: 'custom', loaderFile: './src/lib/image/cloudflareLoader.ts' }
   delete nextConfig.headers
 }
 
