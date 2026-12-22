@@ -9,9 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:cloudflare": "NEXT_STATIC_EXPORT=true next build",
-    "deploy": "npm run build:cloudflare && cf deploy out",
-    "start": "next start",
+    "deploy": "npm run build && cf deploy out",
     "lint": "eslint ."
   },
   "dependencies": {
