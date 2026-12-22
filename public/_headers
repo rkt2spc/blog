@@ -1,5 +1,4 @@
 # Response headers on Cloudflare: https://developers.cloudflare.com/workers/static-assets/headers/
-# Vercel gets the same security headers from next.config.js, so change both.
 
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline' giscus.app; style-src 'self' 'unsafe-inline'; img-src * blob: data:; media-src 'none'; connect-src *; font-src 'self'; frame-src giscus.app

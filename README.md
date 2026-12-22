@@ -26,13 +26,14 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
 
-## Deploying to Cloudflare
+## Deploying
 
-On Cloudflare the blog is a folder of static files, with no server code.
+Cloudflare serves the blog as a folder of static files, with no server code. It builds every push to `main` and publishes it to [rkt2spc.com](https://rkt2spc.com). Other branches get a preview address.
 
-- `npm run build:cloudflare` writes the site to `out/`. Images and SVGs are in Git LFS, so run `git lfs pull` first.
+- `npm run build` writes the site to `out/`. Images and SVGs are in Git LFS, so run `git lfs pull` first.
 - `cloudflare.config.ts` describes the Worker that serves the files, and `public/_headers` sets the response headers.
-- `npm run deploy` builds the site and deploys it from your computer. Sign in once with `npx cf auth login`.
+- The commands that Cloudflare runs are in the `blog` Worker's build settings in the Cloudflare dashboard.
+- `npm run deploy` builds the site and publishes it from your computer. Sign in once with `npx cf auth login`.
 
 ## Learn More
 

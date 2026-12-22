@@ -10,6 +10,11 @@ export default function cloudflareLoader({ src, width, quality = 75 }: ImageLoad
     return src
   }
 
+  // `next dev` serves the original file. It warns about loaders that ignore the width, so pass it on.
+  if (process.env.NODE_ENV === 'development') {
+    return `${src}?width=${width}`
+  }
+
   // onerror=redirect falls back to the original, for example when the free monthly quota runs out
   const options = `width=${width},quality=${quality},format=auto,onerror=redirect`
 
