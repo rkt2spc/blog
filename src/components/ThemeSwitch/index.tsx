@@ -1,17 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { useTheme } from 'next-themes'
 
 import DarkThemeIcon from './dark.svg'
 import LightThemeIcon from './light.svg'
 
+const subscribe = () => () => {}
+
 export default function ThemeSwitch() {
-  const [mounted, setMounted] = useState(false)
   const { theme, setTheme, resolvedTheme } = useTheme()
 
-  // When mounted on client, now we can show the UI
-  useEffect(() => setMounted(true), [])
+  // The theme is only known in the browser, so this stays false until hydration is done
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  )
 
   return (
     <button

@@ -15,7 +15,7 @@ type PostPageParams = {
 }
 
 type PostPageProps = {
-  params: PostPageParams
+  params: Promise<PostPageParams>
 }
 
 export const dynamicParams = false
@@ -26,7 +26,7 @@ export async function generateStaticParams(): Promise<PostPageParams[]> {
 }
 
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
-  const { slug } = params
+  const { slug } = await params
 
   const postMetadata = await getPostMetadataBySlug(slug.join('/'))
 
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
 }
 
 async function PostPage({ params }: PostPageProps) {
-  const { slug } = params
+  const { slug } = await params
 
   const post = await getPostBySlug(slug.join('/'))
   const Post = getMDXComponent(post.mdxCode)
@@ -47,6 +47,7 @@ async function PostPage({ params }: PostPageProps) {
   return (
     <PostLayout postMetadata={post.metadata}>
       <div className="prose max-w-none pt-10 pb-8 dark:prose-dark">
+        {/* eslint-disable-next-line react-hooks/static-components -- server component, rendered once */}
         <Post components={Components} />
       </div>
     </PostLayout>

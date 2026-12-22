@@ -12,7 +12,7 @@ type BlogByTagPageParams = {
 }
 
 type BlogByTagPageProps = {
-  params: BlogByTagPageParams
+  params: Promise<BlogByTagPageParams>
 }
 
 export const dynamicParams = false
@@ -23,7 +23,7 @@ export async function generateStaticParams(): Promise<BlogByTagPageParams[]> {
 }
 
 export async function generateMetadata({ params }: BlogByTagPageProps): Promise<Metadata> {
-  const { tag } = params
+  const { tag } = await params
 
   const title = `${tag} | ${siteMetadata.title}`
   const description = `All posts with tag:${tag} @ ${siteMetadata.title}`
@@ -33,6 +33,6 @@ export async function generateMetadata({ params }: BlogByTagPageProps): Promise<
 }
 
 export default async function BlogByTagPage({ params }: BlogByTagPageProps) {
-  const { tag } = params
-  return <PostListByTagPage params={{ tag: tag, page: '1' }} />
+  const { tag } = await params
+  return <PostListByTagPage params={Promise.resolve({ tag: tag, page: '1' })} />
 }

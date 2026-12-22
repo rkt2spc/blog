@@ -15,5 +15,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogPage() {
-  return <PostsListPage params={{ page: '1' }} />
+  return <PostsListPage params={Promise.resolve({ page: '1' })} />
 }

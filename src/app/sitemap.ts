@@ -4,6 +4,8 @@ import { getAllRoutes } from '@/lib/site'
 
 import { siteMetadata } from '@/data'
 
+export const dynamic = 'force-static'
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { host } = siteMetadata
 

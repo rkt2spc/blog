@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState, useEffect } from 'react'
+import { memo, useState } from 'react'
 import Image from 'next/image'
 import twemoji from 'twemoji'
 
@@ -16,15 +16,13 @@ function Twemoji({ emoji, className = '' }: EmojiProps) {
   const ext = 'svg'
   const srcBase = `https://cdn.jsdelivr.net/gh/twitter/twemoji@master/assets/${ext}`
 
-  const [hasError, setHasError] = useState(false)
-
-  useEffect(() => setHasError(false), [emoji])
+  const [failedEmoji, setFailedEmoji] = useState('')
 
   const HEXCodePoint = twemoji.convert.toCodePoint(
     emoji.indexOf(U200D) < 0 ? emoji.replace(UFE0Fg, '') : emoji
   )
 
-  if (hasError) {
+  if (failedEmoji === emoji) {
     return <span>{emoji}</span>
   }
 
@@ -36,7 +34,7 @@ function Twemoji({ emoji, className = '' }: EmojiProps) {
       <Image
         alt={emoji}
         src={`${srcBase}/${HEXCodePoint}.${ext}`}
-        onError={() => setHasError(true)}
+        onError={() => setFailedEmoji(emoji)}
         fill
         draggable={false}
       />
