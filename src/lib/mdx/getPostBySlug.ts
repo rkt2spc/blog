@@ -22,6 +22,7 @@ import { Post } from '@/types'
 
 import { CACHE_KEY_POSTS } from './constants'
 import { cache } from './caches'
+import { createBundleDirectory, publishBundledImages } from './bundleDirectory'
 import { DIRECTORY_ROOT, DIRECTORY_DATA_POSTS, DIRECTORY_PUBLIC_STATIC } from './constants'
 
 export default async function getPostBySlug(slug: string): Promise<Post> {
@@ -49,6 +50,7 @@ export default async function getPostBySlug(slug: string): Promise<Post> {
   }
 
   const cwd = mdxSourcePath ? path.dirname(mdxSourcePath) : DIRECTORY_DATA_POSTS
+  const bundleDirectory = createBundleDirectory()
 
   const { code, frontmatter } = await bundleMDX({
     cwd: cwd,
@@ -72,7 +74,7 @@ export default async function getPostBySlug(slug: string): Promise<Post> {
       return options
     },
     esbuildOptions: (options) => {
-      options.outdir = path.join(DIRECTORY_PUBLIC_STATIC, 'blog', slug, 'images')
+      options.outdir = bundleDirectory
       options.loader = {
         ...options.loader,
         '.svg': 'dataurl',
@@ -93,6 +95,8 @@ export default async function getPostBySlug(slug: string): Promise<Post> {
       return options
     },
   })
+
+  publishBundledImages(bundleDirectory, path.join(DIRECTORY_PUBLIC_STATIC, 'blog', slug, 'images'))
 
   const { title, date, summary, thumbnail, tags, draft } = frontmatter
   const readingMinutes = readingTime(mdxSource).minutes
