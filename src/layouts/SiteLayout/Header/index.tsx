@@ -10,7 +10,7 @@ export default function Header() {
     'py-4 sm:mb-4',
     'w-full',
     'sticky top-0 z-30',
-    'backdrop-blur bg-white/75 dark:bg-neutral-900/75',
+    'backdrop-blur-sm bg-white/75 dark:bg-neutral-900/75',
   ]
     .join(' ')
     .trim()

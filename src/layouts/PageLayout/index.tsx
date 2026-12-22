@@ -17,7 +17,10 @@ export default function PageLayout({ title, subtitle, children, hLayout }: PageL
     .join(' ')
     .trim()
 
-  const titleContainerCls = ['pb-3 space-y-1', hLayout ? 'md:border-r-2 md:pr-8 md:pb-0' : '']
+  const titleContainerCls = [
+    'pb-3 space-y-1',
+    hLayout ? 'md:border-r-2 md:border-gray-200 md:pr-8 md:pb-0' : '',
+  ]
     .join(' ')
     .trim()
 

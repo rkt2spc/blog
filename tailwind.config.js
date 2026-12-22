@@ -1,9 +1,55 @@
 const defaultTheme = require('tailwindcss/defaultTheme')
-const colors = require('tailwindcss/colors')
+
+// The colors this blog uses, with their values from Tailwind CSS 3. Version 4 made them more vivid.
+const colors = {
+  blue: { 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' },
+  green: { 400: '#4ade80', 500: '#22c55e' },
+  pink: { 500: '#ec4899' },
+  red: { 400: '#f87171', 500: '#ef4444', 600: '#dc2626' },
+  sky: { 300: '#7dd3fc', 400: '#38bdf8', 500: '#0ea5e9' },
+  indigo: {
+    50: '#eef2ff',
+    100: '#e0e7ff',
+    200: '#c7d2fe',
+    300: '#a5b4fc',
+    400: '#818cf8',
+    500: '#6366f1',
+    600: '#4f46e5',
+    700: '#4338ca',
+    800: '#3730a3',
+    900: '#312e81',
+    950: '#1e1b4b',
+  },
+  teal: {
+    50: '#f0fdfa',
+    100: '#ccfbf1',
+    200: '#99f6e4',
+    300: '#5eead4',
+    400: '#2dd4bf',
+    500: '#14b8a6',
+    600: '#0d9488',
+    700: '#0f766e',
+    800: '#115e59',
+    900: '#134e4a',
+    950: '#042f2e',
+  },
+  slate: {
+    50: '#f8fafc',
+    100: '#f1f5f9',
+    200: '#e2e8f0',
+    300: '#cbd5e1',
+    400: '#94a3b8',
+    500: '#64748b',
+    600: '#475569',
+    700: '#334155',
+    800: '#1e293b',
+    900: '#0f172a',
+    950: '#020617',
+  },
+}
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
   darkMode: 'class',
   theme: {
     extend: {
@@ -20,6 +66,7 @@ module.exports = {
         sans: ['var(--font-outfit)', ...defaultTheme.fontFamily.sans],
       },
       colors: {
+        ...colors,
         primary: colors.indigo,
         secondary: colors.teal,
         gray: colors.slate,
