@@ -29,6 +29,7 @@ async function AboutPage() {
   return (
     <PageLayout title="About" subtitle="More about me and this blog">
       <AuthorLayout authorMetadata={author.metadata}>
+        {/* eslint-disable-next-line react-hooks/static-components -- server component, rendered once */}
         <Author components={Components} />
       </AuthorLayout>
     </PageLayout>

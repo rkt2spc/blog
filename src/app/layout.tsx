@@ -3,7 +3,7 @@ import '@/css/prism.css'
 import '@/css/site.css'
 import 'katex/dist/katex.css'
 
-import { Metadata } from 'next'
+import { Metadata, Viewport } from 'next'
 import { Outfit } from 'next/font/google'
 
 const outfit = Outfit({
@@ -17,6 +17,10 @@ import SiteLayout from '@/layouts/SiteLayout'
 import Providers from './providers'
 
 import { getMetadata, generateRss } from '@/lib/site'
+
+export const viewport: Viewport = {
+  themeColor: 'white',
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   await generateRss()
@@ -45,7 +49,7 @@ export default function RootLayout({ children }: PropsWithChildren) {
     .trim()
 
   return (
-    <html lang="en" className={htmlCls} suppressHydrationWarning>
+    <html lang="en" className={htmlCls} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* * TODO: Migrate mask-icon to Metadata object when NextJS support color attribute https://github.com/vercel/next.js/issues/52853 */}
         <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#0ea5e9" />

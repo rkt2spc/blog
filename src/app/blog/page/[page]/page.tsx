@@ -13,7 +13,7 @@ type PostsListPageParams = {
 }
 
 type PostsListPageProps = {
-  params: PostsListPageParams
+  params: Promise<PostsListPageParams>
 }
 
 const POSTS_PER_PAGE = siteMetadata.postsPerPage
@@ -29,7 +29,7 @@ export async function generateStaticParams(): Promise<PostsListPageParams[]> {
 }
 
 export async function generateMetadata({ params }: PostsListPageProps): Promise<Metadata> {
-  const { page } = params
+  const { page } = await params
 
   const title = `Blog | Page ${page} | ${siteMetadata.title}`
   const description = `Blog posts (page ${page}) @ ${siteMetadata.title}`
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PostsListPageProps): Promise<
 }
 
 export default async function PostsListPage({ params }: PostsListPageProps) {
-  const { page } = params
+  const { page } = await params
   const pageNumber = Number(page)
 
   const postsMetadata = await getAllPostsMetadata()

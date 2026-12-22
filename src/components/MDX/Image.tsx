@@ -3,12 +3,14 @@ import path from 'path'
 
 import { ComponentPropsWithoutRef } from 'react'
 import NextImage from 'next/image'
-import sizeOf from 'image-size'
+import { imageSize } from 'image-size'
 
 const externalUrlPattern = /^https?:/
 
 export default function Image(props: ComponentPropsWithoutRef<'img'>) {
-  const { src = '', alt = '', width, height, title } = props
+  const { alt = '', width, height, title } = props
+  // React's types also allow a Blob here, but an image in a post always has a URL
+  const src = typeof props.src === 'string' ? props.src : ''
 
   if (width && height) {
     return (
@@ -32,7 +34,7 @@ export default function Image(props: ComponentPropsWithoutRef<'img'>) {
 
   const imageFile = path.normalize(`${process.cwd()}/public/${src}`)
   if (fs.existsSync(imageFile)) {
-    const dimensions = sizeOf(imageFile)
+    const dimensions = imageSize(fs.readFileSync(imageFile))
     return (
       <NextImage
         className="mx-auto"

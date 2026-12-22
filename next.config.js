@@ -60,24 +60,13 @@ const nextConfig = {
       headers: securityHeaders,
     },
   ],
-  webpack: (config, { dev, isServer }) => {
-    config.module.rules.push({
-      test: /\.svg$/,
-      use: ['@svgr/webpack'],
-    })
-
-    // Replace React with Preact only in client production build
-    // Note: NextJS 13 requires React 18.2 which is not fully supported by Preact at the moment
-    if (!dev && !isServer) {
-      // Object.assign(config.resolve.alias, {
-      //   'react/jsx-runtime.js': 'preact/compat/jsx-runtime',
-      //   react: 'preact/compat',
-      //   'react-dom/test-utils': 'preact/test-utils',
-      //   'react-dom': 'preact/compat',
-      // })
-    }
-
-    return config
+  turbopack: {
+    rules: {
+      '*.svg': {
+        loaders: ['@svgr/webpack'],
+        as: '*.js',
+      },
+    },
   },
 }
 

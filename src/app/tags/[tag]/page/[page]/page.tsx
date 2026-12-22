@@ -14,7 +14,7 @@ type PostListByTagPageParams = {
 }
 
 type PostListByTagPageProps = {
-  params: PostListByTagPageParams
+  params: Promise<PostListByTagPageParams>
 }
 
 const POSTS_PER_PAGE = siteMetadata.postsPerPage
@@ -41,7 +41,7 @@ export async function generateStaticParams(): Promise<PostListByTagPageParams[]>
 }
 
 export async function generateMetadata({ params }: PostListByTagPageProps): Promise<Metadata> {
-  const { tag, page } = params
+  const { tag, page } = await params
 
   const title = `${tag} | Page ${page} | ${siteMetadata.title}`
   const description = `All posts with tag:${tag} (page ${page}) @ ${siteMetadata.title}`
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: PostListByTagPageProps): Prom
 }
 
 export default async function PostListByTagPage({ params }: PostListByTagPageProps) {
-  const { tag, page } = params
+  const { tag, page } = await params
   const pageNumber = Number(page)
 
   const postsMetadata = await getPostsMetadataByTag(tag)

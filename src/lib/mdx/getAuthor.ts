@@ -7,14 +7,14 @@ import { bundleMDX } from 'mdx-bundler'
 
 import remarkGfm from 'remark-gfm'
 import remarkCodeTitles from './plugins/remark-code-titles'
-import remarkFootnotes from 'remark-footnotes'
+import remarkImagePaths from './plugins/remark-image-paths'
 import remarkMath from 'remark-math'
-import remarkMdxImages from 'remark-mdx-images'
 
 import rehypeSlug from 'rehype-slug'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import rehypeKatex from 'rehype-katex'
 import rehypePrismPlus from 'rehype-prism-plus'
+import rehypeMdxImportMedia from 'rehype-mdx-import-media'
 
 import { Author } from '@/types'
 
@@ -56,9 +56,8 @@ export default async function getPostBySlug(): Promise<Author> {
         ...(options.remarkPlugins ?? []),
         remarkGfm,
         remarkCodeTitles,
-        [remarkFootnotes, { inlineNotes: true }],
+        remarkImagePaths,
         remarkMath,
-        remarkMdxImages,
       ]
       options.rehypePlugins = [
         ...(options.rehypePlugins ?? []),
@@ -66,6 +65,7 @@ export default async function getPostBySlug(): Promise<Author> {
         rehypeAutolinkHeadings,
         rehypeKatex,
         [rehypePrismPlus, { ignoreMissing: true }],
+        rehypeMdxImportMedia,
       ]
       return options
     },

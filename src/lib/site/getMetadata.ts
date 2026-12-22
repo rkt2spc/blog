@@ -23,7 +23,6 @@ async function getDefaultMetadata(): Promise<Metadata> {
       index: true,
     },
     manifest: '/site.webmanifest',
-    themeColor: 'white',
     openGraph: {
       type: 'website',
       title: title,
