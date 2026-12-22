@@ -1,7 +1,6 @@
 # Blog
 
 ![NPM Version](https://img.shields.io/github/package-json/v/rkt2spc/blog)
-![Build Status](https://img.shields.io/github/actions/workflow/status/rkt2spc/blog/nextjs.yml)
 
 My personal blog
 
