@@ -13,6 +13,7 @@ const outfit = Outfit({
 })
 
 import { PropsWithChildren } from 'react'
+import Analytics from '@/components/Analytics'
 import SiteLayout from '@/layouts/SiteLayout'
 import Providers from './providers'
 
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: PropsWithChildren) {
         <Providers>
           <SiteLayout>{children}</SiteLayout>
         </Providers>
+        <Analytics />
       </body>
     </html>
   )

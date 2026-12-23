@@ -13,5 +13,21 @@ export default defineConfig([
     files: ['*.config.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
-  globalIgnores(['.next/**', '.cloudflare/**', 'out/**', 'build/**', 'public/**', 'next-env.d.ts']),
+  {
+    // Not a Next.js or React app: Hono turns its JSX into plain HTML
+    files: ['analytics/**'],
+    rules: {
+      'react/jsx-key': 'off',
+      '@next/next/no-head-element': 'off',
+      '@next/next/no-img-element': 'off',
+    },
+  },
+  globalIgnores([
+    '.next/**',
+    '**/.cloudflare/**',
+    'out/**',
+    'build/**',
+    'public/**',
+    'next-env.d.ts',
+  ]),
 ])
