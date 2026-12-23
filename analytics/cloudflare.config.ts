@@ -20,5 +20,7 @@ export default defineConfig({
     // Only errors. The logs and traces of each request would store details about visitors, such as
     // their IP address.
     observability: { logs: { enabled: true, invocationLogs: false }, traces: { enabled: false } },
+    // Gives every pull request its own preview address, which shows the real numbers
+    previewUrls: true,
   },
 })

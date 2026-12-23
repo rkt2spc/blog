@@ -40,7 +40,7 @@ Cloudflare serves the blog as a folder of static files, with no server code. It 
 [analytics.rkt2spc.com](https://analytics.rkt2spc.com) shows how many people visit the blog, what they read and where they come from. Anyone can open it.
 
 - `src/components/Analytics` reports each page that someone opens to `rkt2spc.com/api/view`. Previews and local development aren't counted.
-- `analytics/` is a second Worker, `blog-analytics`. It receives the reports, keeps them in a [D1](https://developers.cloudflare.com/d1/) database and shows the dashboard. Cloudflare publishes it when that folder changes on `main`.
+- `analytics/` is a second Worker, `blog-analytics`. It receives the reports, keeps them in a [D1](https://developers.cloudflare.com/d1/) database and shows the dashboard. Cloudflare publishes it when that folder changes on `main`. Other branches get a preview address, which shows the real numbers.
 - It stores the time, page, source, country, browser, system and device type of each page view, but no IP address. A hash that changes every day tells visitors apart, so someone who comes back on another day counts as a new visitor.
 
 To leave out your own visits, press "Don’t count my visits" at the bottom of the dashboard, once in each browser you use.
