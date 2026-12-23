@@ -1,7 +1,7 @@
 import { bindings, defineConfig, triggers } from 'cf/config'
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' }
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   worker: {
     name: 'blog-analytics',
     entrypoint,
@@ -9,8 +9,10 @@ export default defineConfig({
     // The dashboard
     domains: ['analytics.rkt2spc.com'],
     // Where the blog reports page views. It's on the blog's own address, so browsers don't treat it
-    // as a third party.
-    triggers: [triggers.fetch({ pattern: 'rkt2spc.com/api/view', zone: 'rkt2spc.com' })],
+    // as a third party. Cloudflare doesn't accept triggers for previews.
+    triggers: isPreview
+      ? []
+      : [triggers.fetch({ pattern: 'rkt2spc.com/api/view', zone: 'rkt2spc.com' })],
     env: {
       DB: bindings.d1({ id: 'a72f192d-bb64-43a4-9385-1c03d81bce78' }),
       BLOG: bindings.worker({ worker: 'blog' }),
@@ -23,4 +25,4 @@ export default defineConfig({
     // Gives every pull request its own preview address, which shows the real numbers
     previewUrls: true,
   },
-})
+}))
