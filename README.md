@@ -35,6 +35,26 @@ Cloudflare serves the blog as a folder of static files, with no server code. It 
 - The commands that Cloudflare runs are in the `blog` Worker's build settings in the Cloudflare dashboard.
 - `npm run deploy` builds the site and publishes it from your computer. Sign in once with `npx cf auth login`.
 
+## Analytics
+
+[analytics.rkt2spc.com](https://analytics.rkt2spc.com) shows how many people visit the blog, what they read and where they come from. Anyone can open it.
+
+- `src/components/Analytics` reports each page that someone opens to `rkt2spc.com/api/view`. Previews and local development aren't counted.
+- `analytics/` is a second Worker, `blog-analytics`. It receives the reports, keeps them in a [D1](https://developers.cloudflare.com/d1/) database and shows the dashboard. Cloudflare publishes it when that folder changes on `main`. Other branches get a preview address, which shows the real numbers.
+- It stores the time, page, source, country, browser, system and device type of each page view, but no IP address. A hash that changes every day tells visitors apart, so someone who comes back on another day counts as a new visitor.
+
+To leave out your own visits, press "Don’t count my visits" at the bottom of the dashboard, once in each browser you use.
+
+To see how many people follow a link that you share, name it with `utm_source`, for example `https://rkt2spc.com/blog/use-encrypted-dns?utm_source=newsletter`. The name can have letters, digits, dots, dashes and underscores.
+
+To remove something from the lists, run SQL on the `blog-analytics` database in the Cloudflare dashboard, for example `DELETE FROM views WHERE source = 'newsletter'`.
+
+In `analytics/`:
+
+- `npm run migrate -- --local` creates a local database, and `npm run dev` starts the dashboard with it.
+- `npm run check` checks the types and runs the tests.
+- `npm run migrate` applies new files in `migrations/` to the real database. Cloudflare doesn't do this when it publishes the Worker, so do it before you merge code that needs them.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
