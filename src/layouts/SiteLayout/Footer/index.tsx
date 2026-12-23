@@ -31,7 +31,7 @@ export default function Footer() {
           <a target="_blank" href={`https://umami.is/?ref=${ref}`}>
             <UmamiIcon className="h-5 w-5 inline" />
           </a>
-          <span className="mx-1 text-gray-500 dark:text-gray-400">-</span>
+          <span className="text-gray-500 dark:text-gray-400">-</span>
           <Link
             className="underline underline-offset-4 text-gray-500 dark:text-gray-400"
             href={source}

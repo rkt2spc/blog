@@ -8,7 +8,7 @@ export type HomeBannerProps = {
 
 export default function HomeBanner({ title, titleEmoji, message }: HomeBannerProps) {
   const gradientTxtCls = [
-    'bg-gradient-to-r from-primary-600 via-primary-500 to-primary-600',
+    'bg-linear-to-r from-primary-600 via-primary-500 to-primary-600',
     'dark:from-secondary-600 dark:via-secondary-500 dark:to-secondary-600',
     'bg-clip-text font-bold text-transparent',
   ]
