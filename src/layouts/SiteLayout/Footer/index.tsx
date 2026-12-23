@@ -3,7 +3,6 @@ import Link from '@/components/Link'
 import NextIcon from './next.svg'
 import TailwindIcon from './tailwind.svg'
 import TypeScriptIcon from './typescript.svg'
-import UmamiIcon from './umami.svg'
 
 import Container from '@/components/Container'
 
@@ -27,9 +26,6 @@ export default function Footer() {
           </a>
           <a target="_blank" href={`https://www.typescriptlang.org/?ref=${ref}`}>
             <TypeScriptIcon className="h-5 w-5 inline" />
-          </a>
-          <a target="_blank" href={`https://umami.is/?ref=${ref}`}>
-            <UmamiIcon className="h-5 w-5 inline" />
           </a>
           <span className="text-gray-500 dark:text-gray-400">-</span>
           <Link
