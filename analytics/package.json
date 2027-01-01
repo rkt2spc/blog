@@ -9,12 +9,10 @@
   "scripts": {
     "dev": "cf dev",
     "deploy": "cf deploy",
-    "migrate": "cf d1 migrations apply a72f192d-bb64-43a4-9385-1c03d81bce78",
     "check": "cf workers types && tsc && vitest run"
   },
   "dependencies": {
-    "hono": "^5.0.5",
-    "isbot": "^5.2.6"
+    "hono": "^5.0.5"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",

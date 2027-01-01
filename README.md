@@ -37,23 +37,18 @@ Cloudflare serves the blog as a folder of static files, with no server code. It 
 
 ## Analytics
 
-[analytics.rkt2spc.com](https://analytics.rkt2spc.com) shows how many people visit the blog, what they read and where they come from. Anyone can open it.
+[analytics.rkt2spc.com](https://analytics.rkt2spc.com) shows how many visits the blog gets, what people read and where they come from. Anyone can open it.
 
-- `src/components/Analytics` reports each page that someone opens to `rkt2spc.com/api/view`. Previews and local development aren't counted.
-- `analytics/` is a second Worker, `blog-analytics`. It receives the reports, keeps them in a [D1](https://developers.cloudflare.com/d1/) database and shows the dashboard. Cloudflare publishes it when that folder changes on `main`. Other branches get a preview address, which shows the real numbers.
-- It stores the time, page, source, country, browser, system and device type of each page view, but no IP address. A hash that changes every day tells visitors apart, so someone who comes back on another day counts as a new visitor.
+- `src/components/Analytics` loads [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/), which counts each page that someone opens, without cookies. Previews and local development aren't counted, and neither are readers with an ad blocker that stops it, such as uBlock Origin.
+- `analytics/` is a second Worker, `blog-analytics`. It reads the numbers through Cloudflare's [SQL API](https://developers.cloudflare.com/analytics/sql-api/) and shows the dashboard. Cloudflare publishes it when that folder changes on `main`. Other branches get a preview address, which shows the real numbers.
+- The dashboard goes back 7 days, because that is all the SQL API has. Older numbers are on the Web Analytics page of the Cloudflare dashboard, as estimates.
 
 To leave out your own visits, press "Don’t count my visits" at the bottom of the dashboard, once in each browser you use.
 
-To see how many people follow a link that you share, name it with `utm_source`, for example `https://rkt2spc.com/blog/use-encrypted-dns?utm_source=newsletter`. The name can have letters, digits, dots, dashes and underscores.
-
-To remove something from the lists, run SQL on the `blog-analytics` database in the Cloudflare dashboard, for example `DELETE FROM views WHERE source = 'newsletter'`.
-
 In `analytics/`:
 
-- `npm run migrate -- --local` creates a local database, and `npm run dev` starts the dashboard with it.
-- `npm run check` checks the types and runs the tests.
-- `npm run migrate` applies new files in `migrations/` to the real database. Cloudflare doesn't do this when it publishes the Worker, so do it before you merge code that needs them.
+- `npm run dev` starts the dashboard with the real numbers. It needs a Cloudflare login (`npx cf auth login`).
+- `npm run check` checks the types and runs the tests. The tests have made-up numbers, so look at the preview too after you change a query.
 
 ## Learn More
 

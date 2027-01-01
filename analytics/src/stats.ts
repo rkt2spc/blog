@@ -1,96 +1,106 @@
-import type { Bucket, Period } from './range.ts'
-import { getRange } from './range.ts'
-
-/** The lists on the dashboard. The names on the left are columns of the `views` table. */
-export const DIMENSIONS = {
-  path: 'Pages',
-  source: 'Sources',
-  country: 'Countries',
-  browser: 'Browsers',
-  os: 'Systems',
-  device: 'Devices',
-}
-
-export type Dimension = keyof typeof DIMENSIONS
+import { BLOG_URL, getPages } from './blog.ts'
+import { DIMENSIONS, type Dimension } from './dimensions.ts'
+import { getRange, type Bucket, type Period, type Span } from './range.ts'
 
 /** Limits every number on the dashboard to, for example, one page or one country */
 export type Filters = Partial<Record<Dimension, string>>
 
-export type Counts = { visitors: number; views: number }
+/** A visit is a page view that doesn't come from another page of the blog. */
+export type Counts = { visits: number; views: number }
+
+type Row<Name> = Counts & { name: Name }
 
 export type Stats = {
   total: Counts
-  /** Missing if the blog wasn't being counted yet for all of the previous period */
+  /** Only for today */
   previous?: Counts
   buckets: (Bucket & Counts)[]
-  lists: Record<Dimension, ({ name: string } & Counts)[]>
-  /** Visitors in the last five minutes */
-  live: number
+  lists: Record<Dimension, Row<string>[]>
 }
 
-const COUNTS = 'COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS views'
+/** Short enough to add up to whole hours and days in every time zone */
+const QUARTER_HOUR = "toUnixTimestamp(toStartOfInterval(timestamp, INTERVAL '15' MINUTE))"
 
-/** Returns nothing if there are no page views at all yet. */
+/** Gets the numbers from Cloudflare Web Analytics. */
 export async function getStats(
-  db: D1Database,
+  env: Env,
   period: Period,
   filters: Filters,
   now: Temporal.ZonedDateTime
-): Promise<Stats | undefined> {
-  const firstView = await db.prepare('SELECT MIN(time) AS time FROM views').first<number>('time')
-  if (!firstView) return
+): Promise<Stats> {
+  const range = getRange(period, now)
+  const { start, end, previous, buckets } = range
+  const list = (dimension: Dimension) =>
+    count<string>(env, DIMENSIONS[dimension].sql, range, filters)
 
-  const range = getRange(period, now, Temporal.Instant.fromEpochMilliseconds(firstView * 1000))
-  const { previous } = range
+  const [pages, times, path, source, country, browser, os, device] = await Promise.all([
+    getPages(env),
+    count<number>(env, QUARTER_HOUR, { start: previous?.start ?? start, end }, filters),
+    list('path'),
+    list('source'),
+    list('country'),
+    list('browser'),
+    list('os'),
+    list('device'),
+  ])
 
-  const dimensions = Object.keys(DIMENSIONS) as Dimension[]
-  const filtered = dimensions.filter((dimension) => filters[dimension] !== undefined)
-  const conditions = filtered.map((dimension) => ` AND views.${dimension} = ?`).join('')
-  const values = filtered.map((dimension) => filters[dimension])
-
-  const count = ({ start, end }: { start: number; end: number }) =>
-    db
-      .prepare(`SELECT ${COUNTS} FROM views WHERE time >= ? AND time < ?${conditions}`)
-      .bind(start, end, ...values)
-
-  const [total, previousTotal, live, buckets, ...lists] = await db.batch<Counts & { name: string }>(
-    [
-      count(range),
-      count(previous ?? range),
-      db
-        .prepare('SELECT COUNT(DISTINCT visitor) AS visitors FROM views WHERE time >= ?')
-        .bind(now.epochMilliseconds / 1000 - 5 * 60),
-      db
-        .prepare(
-          `SELECT COUNT(DISTINCT visitor) AS visitors, COUNT(visitor) AS views
-         FROM json_each(?) AS bucket
-         LEFT JOIN views ON time >= bucket.value ->> 'start' AND time < bucket.value ->> 'end'${conditions}
-         GROUP BY bucket.key
-         ORDER BY bucket.key`
-        )
-        .bind(JSON.stringify(range.buckets), ...values),
-      ...dimensions.map((dimension) =>
-        db
-          .prepare(
-            `SELECT ${dimension} AS name, ${COUNTS}
-           FROM views
-           WHERE time >= ? AND time < ? AND ${dimension} IS NOT NULL${conditions}
-           GROUP BY name
-           ORDER BY visitors DESC, views DESC, name
-           LIMIT 200`
-          )
-          .bind(range.start, range.end, ...values)
-      ),
-    ]
-  )
+  const sum = (span: Span) => {
+    const rows = times.filter(({ name }) => name >= span.start && name < span.end)
+    return {
+      visits: rows.reduce((total, { visits }) => total + visits, 0),
+      views: rows.reduce((total, { views }) => total + views, 0),
+    }
+  }
 
   return {
-    total: total.results[0],
-    previous: previous && firstView <= previous.start ? previousTotal.results[0] : undefined,
-    live: live.results[0].visitors,
-    buckets: range.buckets.map((bucket, index) => ({ ...bucket, ...buckets.results[index] })),
-    lists: Object.fromEntries(
-      dimensions.map((dimension, index) => [dimension, lists[index].results])
-    ) as Stats['lists'],
+    total: sum(range),
+    previous: previous && sum(previous),
+    buckets: buckets.map((bucket) => ({ ...bucket, ...sum(bucket) })),
+    lists: {
+      // Anyone can send made-up addresses to Cloudflare, and the dashboard is public
+      path: path.filter(({ name }) => pages.has(name)),
+      // Without the blog itself
+      source: source.filter(({ visits }) => visits > 0),
+      country,
+      browser,
+      os,
+      device,
+    },
   }
+}
+
+/** Counts visits and page views for each value of `name`, which is a piece of SQL. */
+async function count<Name extends string | number>(
+  env: Env,
+  name: string,
+  { start, end }: Span,
+  filters: Filters
+) {
+  const conditions = (Object.keys(filters) as Dimension[]).map(
+    (dimension) => `AND (${DIMENSIONS[dimension].sql}) = $${dimension}`
+  )
+
+  const { data } = await env.ANALYTICS.query<Row<Name>>({
+    // Cloudflare counts a click on a link within a page as another page view. `NOT` leaves it out.
+    query: `
+      SELECT ${name} AS name, COUNT(*) AS views, countIf(refererHost != requestHost) AS visits
+      FROM events.rumPageloadEvents
+      WHERE timestamp >= $start AND timestamp < $end
+        AND requestHost = $host
+        AND bot = 0
+        AND NOT (refererHost = requestHost AND refererPath = requestPath)
+        ${conditions.join(' ')}
+      GROUP BY name
+      ORDER BY views DESC
+      LIMIT 1000`,
+    params: {
+      ...filters,
+      start: new Date(start * 1000).toISOString(),
+      end: new Date(end * 1000).toISOString(),
+      host: BLOG_URL.host,
+    },
+  })
+
+  // Rows with the same numbers come in any order
+  return data.sort((a, b) => b.views - a.views || b.visits - a.visits || (a.name < b.name ? -1 : 1))
 }

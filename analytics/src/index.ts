@@ -1,5 +1,4 @@
 import { showDashboard } from './dashboard.tsx'
-import { recordView } from './record.ts'
 import { changeSkipping } from './skip.ts'
 
 export default {
@@ -7,8 +6,6 @@ export default {
     const { pathname } = new URL(request.url)
 
     switch (pathname) {
-      case '/api/view':
-        return recordView(request, env, ctx)
       case '/':
         return request.method === 'POST'
           ? changeSkipping(request)

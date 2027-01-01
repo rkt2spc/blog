@@ -5,7 +5,7 @@ import type { Counts } from './stats.ts'
 /** On phones, only every other one is shown. */
 const MAX_LABELS = 7
 
-/** Visitors and page views over time. Visitors are drawn inside page views, as each has at least one. */
+/** Visits and page views over time. Visits are drawn inside page views, as each starts with one. */
 export function Chart({ buckets }: { buckets: (Bucket & Counts)[] }) {
   const ticks = getTicks(Math.max(...buckets.map(({ views }) => views)))
   const top = ticks[ticks.length - 1]
@@ -20,7 +20,7 @@ export function Chart({ buckets }: { buckets: (Bucket & Counts)[] }) {
           </div>
         ))}
         <div className="columns">
-          {buckets.map(({ title, label, visitors, views }, index) => {
+          {buckets.map(({ title, label, visits, views }, index) => {
             // Labels start from the end, so that the current hour, day or month always has one
             const fromEnd = buckets.length - 1 - index
 
@@ -29,12 +29,12 @@ export function Chart({ buckets }: { buckets: (Bucket & Counts)[] }) {
                 className="column"
                 role="img"
                 tabIndex={0}
-                aria-label={`${title}: ${formatCount(visitors, 'visitor')}, ${formatCount(views, 'page view')}`}
+                aria-label={`${title}: ${formatCount(visits, 'visit')}, ${formatCount(views, 'page view')}`}
               >
-                {views > visitors && (
+                {views > visits && (
                   <div className="bar views" style={{ height: `${(views / top) * 100}%` }} />
                 )}
-                <div className="bar visitors" style={{ height: `${(visitors / top) * 100}%` }} />
+                <div className="bar visits" style={{ height: `${(visits / top) * 100}%` }} />
                 {fromEnd % labelEvery === 0 && (
                   <span className={fromEnd % (2 * labelEvery) === 0 ? 'label' : 'label minor'}>
                     {label}
@@ -43,8 +43,8 @@ export function Chart({ buckets }: { buckets: (Bucket & Counts)[] }) {
                 <div className={index < buckets.length / 2 ? 'tooltip' : 'tooltip left'}>
                   {title}
                   <span>
-                    <i className="key visitors" />
-                    <b>{formatNumber(visitors)}</b> {visitors === 1 ? 'visitor' : 'visitors'}
+                    <i className="key visits" />
+                    <b>{formatNumber(visits)}</b> {visits === 1 ? 'visit' : 'visits'}
                   </span>
                   <span>
                     <i className="key views" />
@@ -62,15 +62,15 @@ export function Chart({ buckets }: { buckets: (Bucket & Counts)[] }) {
           <thead>
             <tr>
               <th>Time</th>
-              <th>Visitors</th>
+              <th>Visits</th>
               <th>Views</th>
             </tr>
           </thead>
           <tbody>
-            {buckets.map(({ title, visitors, views }) => (
+            {buckets.map(({ title, visits, views }) => (
               <tr>
                 <td>{title}</td>
-                <td>{formatNumber(visitors)}</td>
+                <td>{formatNumber(visits)}</td>
                 <td>{formatNumber(views)}</td>
               </tr>
             ))}

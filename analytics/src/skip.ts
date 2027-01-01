@@ -8,16 +8,19 @@ export function isSkipped(request: Request): boolean {
   return request.headers.get('cookie')?.includes(COOKIE) ?? false
 }
 
+/** For the whole domain and without `HttpOnly`, so that the blog's own code can read it */
+export function getSkipCookie(days = COOKIE_DAYS): string {
+  const maxAge = days * 24 * 60 * 60
+  return `${COOKIE}; Domain=${BLOG_URL.host}; Path=/; Max-Age=${maxAge}; Secure; SameSite=Lax`
+}
+
 /** Handles the button on the dashboard that stops counting a browser, or starts again. */
 export function changeSkipping(request: Request): Response {
-  const maxAge = isSkipped(request) ? 0 : COOKIE_DAYS * 24 * 60 * 60
-
   return new Response(null, {
     status: 303,
     headers: {
       Location: request.url,
-      // For the whole domain, so that the blog's page views include it
-      'Set-Cookie': `${COOKIE}; Domain=${BLOG_URL.host}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`,
+      'Set-Cookie': isSkipped(request) ? getSkipCookie(0) : getSkipCookie(),
     },
   })
 }
