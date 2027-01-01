@@ -8,7 +8,7 @@
   --line: light-dark(#e2e8f0, #2e2e2e);
   --accent: light-dark(#4f46e5, #2dd4bf);
   --share-bar: light-dark(#eef2ff, #12302d);
-  --visitors: light-dark(#4338ca, #2dd4bf);
+  --visits: light-dark(#4338ca, #2dd4bf);
   --views: light-dark(#818cf8, #0f766e);
 }
 
@@ -71,22 +71,6 @@ header h1 {
   border-left: 1px solid var(--line);
 }
 
-.live {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.live.on::before {
-  content: '';
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 0.5rem;
-  border-radius: 50%;
-  background: var(--visitors);
-}
-
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -130,12 +114,12 @@ section {
   border-radius: 12px;
 }
 
-.welcome {
+.unavailable {
   padding: 4rem 1.5rem;
   text-align: center;
 }
 
-.welcome p {
+.unavailable p {
   max-width: 28rem;
   margin: 0.5rem auto 0;
   color: var(--muted);
@@ -177,8 +161,8 @@ dd.change {
 
 /* Chart */
 
-.visitors {
-  background: var(--visitors);
+.visits {
+  background: var(--visits);
 }
 
 .views {
@@ -241,11 +225,11 @@ dd.change {
   content: '';
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--visitors) 10%, transparent);
+  background: color-mix(in srgb, var(--visits) 10%, transparent);
 }
 
 /* A thin gap between the two colors */
-.bar.views + .bar.visitors {
+.bar.views + .bar.visits {
   box-shadow: 0 -2px 0 var(--surface);
 }
 

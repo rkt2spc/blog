@@ -1,22 +1,54 @@
 import { createExecutionContext, waitOnExecutionContext } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { DIMENSIONS, type Dimension } from '../src/dimensions.ts'
 import worker from '../src/index.ts'
 
-const MINUTE = 60
-const DAY = 24 * 60 * MINUTE
+/** What Cloudflare answers for each list, as `[name, visits, views]`. `time` is for the chart. */
+type Answers = Partial<Record<Dimension | 'time', [string | number, number, number][]>>
+
+const SITEMAP = ['/', '/blog', '/blog/one', '/blog/two']
+  .map((path) => `<url><loc>https://rkt2spc.com${path}</loc></url>`)
+  .join('')
+
+const BLOG = { fetch: async () => new Response(SITEMAP) } as unknown as Fetcher
 
 let origin: string
 
 beforeEach(() => {
   // The numbers are cached by address
   origin = `https://${crypto.randomUUID()}.example.com`
+
+  vi.spyOn(Temporal.Now, 'zonedDateTimeISO').mockImplementation((timeZone = 'UTC') =>
+    Temporal.Instant.from('2026-12-23T12:20Z').toZonedDateTimeISO(timeZone)
+  )
 })
 
-async function open(search = '', init?: RequestInit<IncomingRequestCfProperties>) {
+/** The start of a quarter of an hour, as Cloudflare returns it */
+function at(time: string) {
+  return Temporal.Instant.from(time).epochMilliseconds / 1000
+}
+
+/** Stands in for Cloudflare's numbers. */
+function answer(answers: Answers) {
+  return vi.fn<AnalyticsSQLBinding['query']>(async ({ query }) => {
+    const dimensions = Object.keys(DIMENSIONS) as Dimension[]
+    const list = dimensions.find((key) => query.includes(`SELECT ${DIMENSIONS[key].sql} AS name`))
+    const rows = answers[list ?? 'time'] ?? []
+    const data = rows.map(([name, visits, views]) => ({ name, visits, views }))
+    return { data, rows: data.length } as unknown as AnalyticsSQLResult<never>
+  })
+}
+
+async function open(
+  search = '',
+  query: ReturnType<typeof answer> = answer({}),
+  init?: RequestInit<IncomingRequestCfProperties>
+) {
   const request = new Request<unknown, IncomingRequestCfProperties>(`${origin}/${search}`, init)
   const ctx = createExecutionContext()
-  const response = await worker.fetch(request, env, ctx)
+  const ANALYTICS = { query } as AnalyticsSQLBinding
+  const response = await worker.fetch(request, { ...env, ANALYTICS, BLOG }, ctx)
   const html = await response.text()
   await waitOnExecutionContext(ctx)
 
@@ -28,147 +60,175 @@ async function open(search = '', init?: RequestInit<IncomingRequestCfProperties>
   return { response, html, text }
 }
 
-async function addView(visitor: string, view: Record<string, string | number | null> = {}) {
-  const row = {
-    time: Math.floor(Date.now() / 1000),
-    path: '/',
-    source: '',
-    country: 'VN',
-    browser: 'Safari',
-    os: 'iOS',
-    device: 'Phone',
-    visitor,
-    ...view,
-  }
-  const columns = Object.keys(row)
+it('shows visits and page views, and lists where they came from', async () => {
+  const query = answer({
+    time: [
+      [at('2026-12-23T08:15Z'), 1, 3],
+      [at('2026-12-20T23:45Z'), 2, 2],
+    ],
+    path: [
+      ['/blog/two', 1, 1],
+      ['/blog/one', 1, 3],
+      ['/', 1, 1],
+    ],
+    source: [
+      ['rkt2spc.com', 0, 2],
+      ['Google', 2, 2],
+      ['', 1, 1],
+    ],
+    country: [
+      ['VN', 2, 4],
+      ['SG', 1, 1],
+    ],
+  })
 
-  await env.DB.prepare(`INSERT INTO views (${columns}) VALUES (${columns.map(() => '?')})`)
-    .bind(...Object.values(row))
-    .run()
-}
-
-const ago = (seconds: number) => ({ time: Math.floor(Date.now() / 1000) - seconds })
-
-it('explains the empty page before the first visit', async () => {
-  const { response, text } = await open()
+  const { response, text, html } = await open('', query)
   expect(response.status).toBe(200)
-  expect(text).toContain('No visits yet')
-
-  // The first visit shows up right away
-  await addView('a')
-  expect((await open()).text).toContain('Visitors 1 Page views 1')
+  expect(html.match(/aria-current="page">[^<]*/g)).toEqual(['aria-current="page">7 days'])
+  expect(text).toContain('Visits 3 Page views 5')
+  expect(text).toContain('Pages Visits Views /blog/one 1 3 / 1 1 /blog/two 1 1')
+  expect(text).toContain('Sources Visits Google 2 Direct or unknown 1 Countries')
+  expect(text).toContain('Countries Visits Views Vietnam 2 4 Singapore 1 1')
+  expect(text).toContain('Browsers Visits Views Nothing in this period')
 })
 
-it('counts visitors and page views, and lists where they came from', async () => {
-  await addView('a', { path: '/blog/one', source: 'Google' })
-  await addView('a', { path: '/blog/two', source: null })
-  await addView('b', { path: '/blog/one', source: '', country: 'SG', ...ago(10 * MINUTE) })
-  await addView('c', { path: '/blog/one', ...ago(40 * DAY) })
+it('only lists pages that exist', async () => {
+  const query = answer({
+    path: [
+      ['/blog/page/2', 1, 1],
+      ['/made-up', 1, 1],
+      ['/made-up/page/2', 1, 1],
+    ],
+  })
 
-  const { text, html } = await open('?period=30d')
-  expect(html.match(/aria-current="page">[^<]*/g)).toEqual(['aria-current="page">30 days'])
-  expect(text).toContain('1 online')
-  expect(text).toContain('Visitors 2 Page views 3')
-  expect(text).toContain('Pages Visitors Views /blog/one 2 2 /blog/two 1 1')
-  expect(text).toContain('Sources Visitors Views Direct or unknown 1 1 Google 1 1 Countries')
-  expect(text).toContain('Countries Visitors Views Vietnam 1 2 Singapore 1 1')
-
-  expect((await open('?period=all')).text).toContain('Visitors 3 Page views 4')
+  const { text } = await open('', query)
+  expect(text).toContain('Pages Visits Views /blog/page/2 1 1 Sources')
 })
 
 it('limits everything to the chosen filters', async () => {
-  await addView('a', { path: '/blog/one', source: 'Google' })
-  await addView('b', { path: '/blog/one', source: '' })
-  await addView('b', { path: '/blog/two', source: '' })
+  const query = answer({})
+  const { html } = await open('?path=/blog/one&source=', query)
 
-  const { text, html } = await open('?path=/blog/one&source=')
-  expect(text).toContain('Visitors 1 Page views 1')
-  expect(text).not.toContain('Google')
+  expect(query).toHaveBeenCalledTimes(7)
+  for (const [request] of query.mock.calls) {
+    expect(request.query).toContain('AND (requestPath) = $path')
+    expect(request.query).toContain(`AND (${DIMENSIONS.source.sql}) = $source`)
+    expect(request.params).toMatchObject({ host: 'rkt2spc.com', path: '/blog/one', source: '' })
+  }
 
   // Each filter can be removed without losing the other
   expect(html).toContain('<a class="filter" href="/?path=%2Fblog%2Fone"')
   expect(html).toContain('<a class="filter" href="/?source="')
 })
 
-it('draws a column for each day, limited to the chosen filters', async () => {
-  await addView('a', { path: '/blog/one' })
-  await addView('a', { path: '/blog/one' })
-  await addView('b', { path: '/blog/two' })
-  await addView('c', { path: '/blog/one', ...ago(DAY) })
+it('draws a column for each day in the viewer’s time zone', async () => {
+  const query = answer({
+    time: [
+      [at('2026-12-21T16:45Z'), 1, 1], // 23:45 in Vietnam
+      [at('2026-12-21T17:00Z'), 2, 3], // midnight
+      [at('2026-12-23T12:15Z'), 1, 2],
+    ],
+  })
 
-  const getColumns = async (search: string) => {
-    const { html } = await open(search)
-    return [...html.matchAll(/aria-label="[^"]*: (\d+ visitors?, \d+ page views?)"/g)].map(
-      ([, counts]) => counts
-    )
-  }
+  const cf = { timezone: 'Asia/Ho_Chi_Minh' } as IncomingRequestCfProperties
+  const { html, text } = await open('', query, { cf })
+  expect(query.mock.calls[0][0].params).toMatchObject({
+    start: '2026-12-16T17:00:00.000Z',
+    end: '2026-12-23T17:00:00.000Z',
+  })
+  expect(text).toContain('Asia/Ho Chi Minh')
 
-  const columns = await getColumns('?period=30d')
-  expect(columns).toHaveLength(30)
-  expect(columns.slice(-3)).toEqual([
-    '0 visitors, 0 page views',
-    '1 visitor, 1 page view',
-    '2 visitors, 3 page views',
+  const columns = [...html.matchAll(/aria-label="([^"]*: [^"]*page views?)"/g)]
+  expect(columns.map(([, label]) => label)).toEqual([
+    'Thu, Dec 17, 2026: 0 visits, 0 page views',
+    'Fri, Dec 18, 2026: 0 visits, 0 page views',
+    'Sat, Dec 19, 2026: 0 visits, 0 page views',
+    'Sun, Dec 20, 2026: 0 visits, 0 page views',
+    'Mon, Dec 21, 2026: 1 visit, 1 page view',
+    'Tue, Dec 22, 2026: 2 visits, 3 page views',
+    'Wed, Dec 23, 2026: 1 visit, 2 page views',
   ])
-
-  const filtered = await getColumns('?period=30d&path=/blog/one')
-  expect(filtered.slice(-2)).toEqual(['1 visitor, 1 page view', '1 visitor, 2 page views'])
 })
 
-it('compares with the previous period only once it was counted in full', async () => {
-  await addView('a')
-  await addView('b')
-  await addView('c', ago(10 * DAY))
-  expect((await open('?period=7d')).text).not.toContain('the 7 days before')
+it('compares today with yesterday at the same time', async () => {
+  const query = answer({
+    time: [
+      [at('2026-12-22T12:00Z'), 1, 4],
+      [at('2026-12-22T12:30Z'), 5, 5],
+      [at('2026-12-23T00:00Z'), 2, 3],
+    ],
+  })
 
-  await addView('d', ago(20 * DAY))
-  origin = 'https://another.example.com'
-  expect((await open('?period=7d')).text).toContain('Visitors 2 100% more than the 7 days before')
+  const { text } = await open('?period=today', query)
+  expect(text).toContain('Visits 2 100% more than yesterday at this time')
+  expect(text).toContain('Page views 3 25% fewer than yesterday at this time')
 })
 
 it('reuses the numbers for a while, separately for each address and time zone', async () => {
-  await addView('a')
-  expect((await open()).text).toContain('Visitors 1')
+  const query = answer({})
+  await open('', query)
+  await open('', query)
+  expect(query).toHaveBeenCalledTimes(7)
 
-  await addView('b')
-  expect((await open()).text).toContain('Visitors 1')
-  expect((await open('?period=7d')).text).toContain('Visitors 2')
+  await open('?period=today', query)
+  expect(query).toHaveBeenCalledTimes(14)
 
-  const cf = { timezone: 'Asia/Singapore' } as IncomingRequestCfProperties
-  const { text } = await open('', { cf })
-  expect(text).toContain('Visitors 2')
-  expect(text).toContain('Asia/Singapore')
+  await open('', query, { cf: { timezone: 'Asia/Singapore' } as IncomingRequestCfProperties })
+  expect(query).toHaveBeenCalledTimes(21)
+})
+
+it('says so when the numbers can’t be loaded, and tries again the next time', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const failing = answer({}).mockRejectedValue(new Error('Out of order'))
+
+  const { response, text } = await open('', failing)
+  expect(response.status).toBe(503)
+  expect(text).toContain('The numbers aren’t available right now')
+  expect(log).toHaveBeenCalledOnce()
+
+  expect((await open()).response.status).toBe(200)
 })
 
 it('turns away an address that opens it too often', async () => {
   const headers = { 'cf-connecting-ip': '192.0.2.4' }
-  const responses = await Promise.all(Array.from({ length: 70 }, () => open('', { headers })))
+  const responses = await Promise.all(
+    Array.from({ length: 70 }, () => open('', answer({}), { headers }))
+  )
   expect(responses.filter(({ response }) => response.status === 429)).toHaveLength(10)
 })
 
 it('stops counting a browser on request, and starts again', async () => {
   expect((await open()).text).toContain('Don’t count my visits')
 
-  const off = (await open('?period=7d', { method: 'POST' })).response
+  const off = (await open('?period=7d', undefined, { method: 'POST' })).response
   expect(off.status).toBe(303)
   expect(off.headers.get('location')).toBe(`${origin}/?period=7d`)
-  expect(off.headers.get('set-cookie')).toMatch(
-    /^skip_analytics=1; Domain=rkt2spc\.com; Path=\/; Max-Age=34560000;/
-  )
+  const cookie =
+    'skip_analytics=1; Domain=rkt2spc.com; Path=/; Max-Age=34560000; Secure; SameSite=Lax'
+  expect(off.headers.get('set-cookie')).toBe(cookie)
 
   const headers = { cookie: 'skip_analytics=1' }
-  expect((await open('', { headers })).text).toContain('Visits from this browser aren’t counted.')
+  const skipped = await open('', undefined, { headers })
+  expect(skipped.text).toContain('Visits from this browser aren’t counted.')
+  expect(skipped.response.headers.get('set-cookie')).toBe(cookie)
 
-  const on = (await open('', { method: 'POST', headers })).response
+  const on = (await open('', undefined, { method: 'POST', headers })).response
   expect(on.headers.get('set-cookie')).toContain('Max-Age=0;')
+  expect((await open()).response.headers.has('set-cookie')).toBe(false)
 })
 
 it('copes with odd values', async () => {
-  await addView('a', { path: '/<script>alert(1)</script>', country: 'T1' })
-  await addView('b', { path: '/"onclick="', country: 'XX' })
-  await addView('c', { country: '' })
+  const query = answer({
+    source: [['<script>alert(1)</script>', 1, 1]],
+    browser: [['"onclick="', 1, 1]],
+    country: [
+      ['T1', 1, 1],
+      ['XX', 1, 1],
+      ['', 1, 1],
+    ],
+  })
 
-  const { response, html, text } = await open()
+  const { response, html, text } = await open('?browser="onclick="', query)
   expect(response.status).toBe(200)
   expect(html).not.toContain('<script')
   expect(html).not.toContain('"onclick="')

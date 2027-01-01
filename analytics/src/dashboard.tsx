@@ -4,23 +4,17 @@ import { BLOG_URL } from './blog.ts'
 import { getCached } from './cache.ts'
 import { Chart } from './chart.tsx'
 import css from './dashboard.css?inline'
+import { DIMENSIONS, type Dimension } from './dimensions.ts'
 import { formatNumber } from './format.ts'
 import { PERIODS, type Period } from './range.ts'
-import { isSkipped } from './skip.ts'
-import { DIMENSIONS, getStats, type Dimension, type Filters, type Stats } from './stats.ts'
-
-const PREVIOUS_PERIOD: Partial<Record<Period, string>> = {
-  today: 'yesterday at this time',
-  '7d': 'the 7 days before',
-  '30d': 'the 30 days before',
-  '12mo': 'the 12 months before',
-}
+import { getSkipCookie, isSkipped } from './skip.ts'
+import { getStats, type Filters, type Stats } from './stats.ts'
 
 const ROWS_SHOWN = 8
 
 const regionNames = new Intl.DisplayNames('en', { type: 'region' })
 
-/** The address says what to show, for example `/?period=7d&country=VN`. */
+/** The address says what to show, for example `/?period=today&country=VN`. */
 export async function showDashboard(
   request: Request<unknown, IncomingRequestCfProperties>,
   env: Env,
@@ -36,23 +30,32 @@ export async function showDashboard(
   const period = getPeriod(params)
   const filters = getFilters(params)
   const timeZone = request.cf?.timezone ?? 'UTC'
+  const skipped = isSkipped(request)
 
   const key = new URL(`/?${new URLSearchParams({ ...filters, period, timeZone })}`, request.url)
-  const stats = await getCached(key, ctx, () =>
-    getStats(env.DB, period, filters, Temporal.Now.zonedDateTimeISO(timeZone))
-  )
+  let stats: Stats | undefined
+  try {
+    stats = await getCached(key, ctx, () =>
+      getStats(env, period, filters, Temporal.Now.zonedDateTimeISO(timeZone))
+    )
+  } catch (error) {
+    console.error({ message: 'Could not read the numbers', error: String(error) })
+  }
 
   const page = (
     <Page>
-      <Header live={stats?.live ?? 0} />
+      <Header />
       <Controls params={params} period={period} filters={filters} />
-      {stats ? <Results params={params} period={period} stats={stats} /> : <Welcome />}
-      <Footer timeZone={timeZone} skipped={isSkipped(request)} />
+      {stats ? <Results params={params} stats={stats} /> : <Unavailable />}
+      <Footer timeZone={timeZone} skipped={skipped} />
     </Page>
   )
 
   return new Response(`<!doctype html>${await page.toString()}`, {
+    status: stats ? 200 : 503,
     headers: {
+      // Starts the 400 days again, and replaces cookies from before 2027, which the blog can't read
+      ...(skipped && { 'Set-Cookie': getSkipCookie() }),
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'Content-Security-Policy': [
@@ -73,7 +76,7 @@ export async function showDashboard(
 
 function getPeriod(params: URLSearchParams): Period {
   const period = params.get('period') ?? ''
-  return Object.hasOwn(PERIODS, period) ? (period as Period) : '30d'
+  return Object.hasOwn(PERIODS, period) ? (period as Period) : '7d'
 }
 
 function getFilters(params: URLSearchParams): Filters {
@@ -117,7 +120,7 @@ function Page({ children }: PropsWithChildren) {
   )
 }
 
-function Header({ live }: { live: number }) {
+function Header() {
   return (
     <header>
       <a href={BLOG_URL.origin}>
@@ -125,7 +128,6 @@ function Header({ live }: { live: number }) {
         Tuan’s Corner
       </a>
       <h1>Analytics</h1>
-      <p className={live > 0 ? 'live on' : 'live'}>{formatNumber(live)} online</p>
     </header>
   )
 }
@@ -161,20 +163,18 @@ function Controls({ params, period, filters }: ControlsProps) {
   )
 }
 
-function Welcome() {
+function Unavailable() {
   return (
     <main>
-      <section className="welcome">
-        <h2>No visits yet</h2>
-        <p>They show up here a few seconds after someone opens the blog.</p>
+      <section className="unavailable">
+        <h2>The numbers aren’t available right now</h2>
+        <p>Please try again in a minute.</p>
       </section>
     </main>
   )
 }
 
-type ResultsProps = { params: URLSearchParams; period: Period; stats: Stats }
-
-function Results({ params, period, stats }: ResultsProps) {
+function Results({ params, stats }: { params: URLSearchParams; stats: Stats }) {
   const { total, previous, buckets, lists } = stats
 
   return (
@@ -183,11 +183,11 @@ function Results({ params, period, stats }: ResultsProps) {
         <dl>
           <div>
             <dt>
-              <i className="key visitors" />
-              Visitors
+              <i className="key visits" />
+              Visits
             </dt>
-            <dd>{formatNumber(total.visitors)}</dd>
-            {previous && <Change now={total.visitors} before={previous.visitors} period={period} />}
+            <dd>{formatNumber(total.visits)}</dd>
+            {previous && <Change today={total.visits} yesterday={previous.visits} />}
           </div>
           <div>
             <dt>
@@ -195,7 +195,7 @@ function Results({ params, period, stats }: ResultsProps) {
               Page views
             </dt>
             <dd>{formatNumber(total.views)}</dd>
-            {previous && <Change now={total.views} before={previous.views} period={period} />}
+            {previous && <Change today={total.views} yesterday={previous.views} />}
           </div>
         </dl>
         <Chart buckets={buckets} />
@@ -209,33 +209,32 @@ function Results({ params, period, stats }: ResultsProps) {
   )
 }
 
-function Change({ now, before, period }: { now: number; before: number; period: Period }) {
-  if (before === 0) return null
+function Change({ today, yesterday }: { today: number; yesterday: number }) {
+  if (yesterday === 0) return null
 
-  const percent = Math.round((now / before - 1) * 100)
+  const percent = Math.round((today / yesterday - 1) * 100)
   const amount = `${formatNumber(Math.abs(percent))}% ${percent < 0 ? 'fewer' : 'more'} than`
 
-  return (
-    <dd className="change">
-      {percent === 0 ? 'Same as' : amount} {PREVIOUS_PERIOD[period]}
-    </dd>
-  )
+  return <dd className="change">{percent === 0 ? 'Same as' : amount} yesterday at this time</dd>
 }
 
 type ListProps = { params: URLSearchParams; dimension: Dimension; rows: Stats['lists'][Dimension] }
 
 function List({ params, dimension, rows }: ListProps) {
-  const toTableRow = ({ name: value, visitors, views }: ListProps['rows'][number]) => {
+  // Only the first page of a visit comes from another site, so both numbers are the same there
+  const hasViews = dimension !== 'source'
+
+  const toTableRow = ({ name: value, visits, views }: ListProps['rows'][number]) => {
     const name = getName(dimension, value)
     return (
       <tr>
-        <td style={{ '--share': `${(visitors / rows[0].visitors) * 100}%` }}>
+        <td style={{ '--share': `${(views / rows[0].views) * 100}%` }}>
           <a href={getHref(params, dimension, value)} title={name}>
             {name}
           </a>
         </td>
-        <td>{formatNumber(visitors)}</td>
-        <td>{formatNumber(views)}</td>
+        <td>{formatNumber(visits)}</td>
+        {hasViews && <td>{formatNumber(views)}</td>}
       </tr>
     )
   }
@@ -246,10 +245,10 @@ function List({ params, dimension, rows }: ListProps) {
         <thead>
           <tr>
             <th>
-              <h2>{DIMENSIONS[dimension]}</h2>
+              <h2>{DIMENSIONS[dimension].title}</h2>
             </th>
-            <th>Visitors</th>
-            <th>Views</th>
+            <th>Visits</th>
+            {hasViews && <th>Views</th>}
           </tr>
         </thead>
         <tbody>{rows.slice(0, ROWS_SHOWN).map(toTableRow)}</tbody>
@@ -271,9 +270,9 @@ function Footer({ timeZone, skipped }: { timeZone: string; skipped: boolean }) {
   return (
     <footer>
       <p>
-        Visits are counted without cookies and without storing IP addresses. That’s why someone who
-        comes back on another day counts as a new visitor. Days follow the{' '}
-        {timeZone.replaceAll('_', ' ')} time zone.
+        Counted by Cloudflare Web Analytics, without cookies. A visit starts when someone opens the
+        blog directly or from another site. Some ad blockers prevent this, so not everyone is
+        counted. Days follow the {timeZone.replaceAll('_', ' ')} time zone.
       </p>
       <form method="post">
         {skipped && 'Visits from this browser aren’t counted. '}

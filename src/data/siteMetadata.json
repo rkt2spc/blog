@@ -13,6 +13,7 @@
   "numLatestPosts": 5,
   "postsPerPage": 5,
   "host": "https://rkt2spc.com",
+  "webAnalyticsToken": "aa5760209f094c99a03e24b04f826122",
   "comments": {
     "enabled": true,
     "componentId": "comments",

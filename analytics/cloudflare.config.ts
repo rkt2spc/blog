@@ -1,21 +1,16 @@
-import { bindings, defineConfig, triggers } from 'cf/config'
+import { bindings, defineConfig } from 'cf/config'
 import * as entrypoint from './src/index.ts' with { type: 'cf-worker' }
 
-export default defineConfig(({ isPreview }) => ({
+export default defineConfig({
   worker: {
     name: 'blog-analytics',
     entrypoint,
     compatibilityDate: '2026-12-17',
-    // The dashboard
     domains: ['analytics.rkt2spc.com'],
-    // Where the blog reports page views. It's on the blog's own address, so browsers don't treat it
-    // as a third party. Cloudflare doesn't accept triggers for previews.
-    triggers: isPreview
-      ? []
-      : [triggers.fetch({ pattern: 'rkt2spc.com/api/view', zone: 'rkt2spc.com' })],
     env: {
-      DB: bindings.d1({ id: 'a72f192d-bb64-43a4-9385-1c03d81bce78' }),
-      BLOG: bindings.worker({ worker: 'blog' }),
+      // Reads the numbers of Cloudflare Web Analytics, without an API token
+      ANALYTICS: bindings.analyticsSql({ dev: { remote: true } }),
+      BLOG: bindings.worker({ worker: 'blog', dev: { remote: true } }),
       // For each IP address. Any number works as the namespace, if no other Worker uses it.
       RATE_LIMIT: bindings.rateLimit({ namespace: '40712', simple: { limit: 60, period: 60 } }),
     },
@@ -25,4 +20,4 @@ export default defineConfig(({ isPreview }) => ({
     // Gives every pull request its own preview address, which shows the real numbers
     previewUrls: true,
   },
-}))
+})

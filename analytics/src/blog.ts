@@ -1,10 +1,13 @@
 export const BLOG_URL = new URL('https://rkt2spc.com')
 
-/** Asks the blog whether it has a page at exactly this path. */
-export async function hasPage(path: string, env: Env): Promise<boolean> {
-  const { ok, headers } = await env.BLOG.fetch(new URL(path, BLOG_URL), {
-    method: 'HEAD',
-    redirect: 'manual', // `/about/` and `/about.html` lead to `/about`, but aren't pages themselves
-  })
-  return ok && !!headers.get('content-type')?.startsWith('text/html')
+/** Reads the blog's sitemap, to tell whether a page exists. */
+export async function getPages(env: Env) {
+  const response = await env.BLOG.fetch(new URL('/sitemap.xml', BLOG_URL))
+  if (!response.ok) throw new Error(`The sitemap answered with status ${response.status}`)
+
+  const urls = (await response.text()).matchAll(/<loc>(.+?)<\/loc>/g)
+  const paths = new Set(Array.from(urls, ([, url]) => new URL(url).pathname))
+
+  // The sitemap has `/blog`, but leaves out `/blog/page/2`
+  return { has: (path: string) => paths.has(path.replace(/\/page\/\d+$/, '')) }
 }
